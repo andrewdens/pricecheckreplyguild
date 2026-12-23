@@ -1,5 +1,39 @@
 local _, ns = ...
 
+local function showSnapshot()
+	local helper = PriceCheckReplyWoWFAH
+	if not helper or not helper.available then
+		ns.Print("WoWFAH support is missing from PriceCheck Reply.")
+		return
+	end
+	local data = WowfahPrices
+	if type(data) ~= "table" or type(data.p) ~= "table" or not next(data.p)
+		or type(data.at) ~= "number" then
+		ns.Print("WoWFAH: No prices loaded. Check Ledger and WoWFAH Sync.")
+		return
+	end
+	local age = math.max(0, time() - data.at)
+	local house = data.house
+	if type(house) ~= "string" or house == "" then house = "House unspecified" end
+	local message = "Ready."
+	if age > 36 * 3600 then
+		message = "Snapshot is over 36 hours old."
+	elseif not helper.available() then
+		message = "Could not match this snapshot to your auction house."
+	end
+	ns.Print(string.format("WoWFAH: %s, loaded prices are %dh %dm old. %s", house,
+		math.floor(age / 3600), math.floor(age / 60) % 60, message))
+end
+
+local function reloadPrices()
+	if InCombatLockdown() then
+		ns.Print("Wait until combat ends before reloading the UI.")
+		return
+	end
+	local reload = (C_UI and C_UI.Reload) or ReloadUI
+	reload()
+end
+
 local function soundOptions()
 	local options = Settings.CreateControlTextContainer()
 	for _, sound in ipairs(ns.soundChoices) do
@@ -42,4 +76,11 @@ function ns.CreateOptions()
 		function() ns.HideTestReply() end)
 	button("Test a price in Say", "Enable once", "Your next Say request is visible to nearby players. Only you see the test result.",
 		function() ns.ArmSayTest() end)
+	if CreateSettingsListSectionHeaderInitializer then
+		layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("WoWFAH Sync"))
+	end
+	button("Loaded market prices", "Check status", "Print the loaded auction house, price age and availability in chat.",
+		showSnapshot)
+	button("Load downloaded prices", "Reload UI", "Immediately reload the entire UI to read the latest file from WoWFAH Sync. This does not start a download.",
+		reloadPrices)
 end

@@ -43,6 +43,10 @@ With the modified PriceCheck Reply installed, sync your WoWFAH Ledger prices and
 
 With **Askers can pick the price addon** enabled, use `?pc wowfah [Copper Ore]` to request WoWFAH for one lookup. Select **Automatic** to try WoWFAH first, then TSM and Auctionator for each item. The main addon also tries Craftonomics last.
 
+### Checking synced prices with the Guild companion
+
+Keep WoWFAH Sync running. Ledger loads the downloaded price file at login or when the UI reloads. In **Settings → AddOns → PriceCheck Reply → WoWFAH Sync**, click **Check status** to print the loaded price age and auction house in chat. **Reload UI** reloads the entire interface and reads the latest file already on disk. It does not request a download.
+
 ## Guild Settings
 
 Open **Settings → AddOns → PriceCheck Reply** and scroll to **Guild replies**.
