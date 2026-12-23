@@ -38,19 +38,25 @@ local function auctionatorAPI()
 end
 
 -- `addon` is the price addon a request asked for ("tsm" | "auctionator"), or nil for the setting.
+local function wowfahLoaded()
+	return PriceCheckReplyWoWFAH and PriceCheckReplyWoWFAH.available() or false
+end
+
 local function useTSM(addon)
-	return (addon or ns.db.provider) ~= "auctionator" and tsmLoaded()
+	local provider = addon or ns.db.provider
+	return (provider == "auto" or provider == "tsm") and tsmLoaded()
 end
 
 local function useAuctionator(addon)
-	return (addon or ns.db.provider) ~= "tsm" and auctionatorAPI() ~= nil
+	local provider = addon or ns.db.provider
+	return (provider == "auto" or provider == "auctionator") and auctionatorAPI() ~= nil
 end
 
-local LOADED = { tsm = tsmLoaded, auctionator = function() return auctionatorAPI() ~= nil end }
-local ADDON_NAMES = { tsm = "TSM", auctionator = "Auctionator" }
+local LOADED = { wowfah = wowfahLoaded, tsm = tsmLoaded, auctionator = function() return auctionatorAPI() ~= nil end }
+local ADDON_NAMES = { wowfah = "WoWFAH", tsm = "TSM", auctionator = "Auctionator" }
 
 -- Words an asker can add to a request to pick the price addon.
-local ASK_WORDS = { tsm = "tsm", auc = "auctionator", auctionator = "auctionator" }
+local ASK_WORDS = { wowfah = "wowfah", tsm = "tsm", auc = "auctionator", auctionator = "auctionator" }
 
 -- The price addon a request asks for, or nil.
 local function askedAddon(text)
@@ -63,14 +69,17 @@ end
 
 -- Whether the chosen price addon is loaded, so there's something to answer with.
 function ns.HasPriceAddon()
+	if ns.db.provider == "wowfah" then return wowfahLoaded() end
+	if ns.db.provider == "auto" and wowfahLoaded() then return true end
 	return useTSM() or useAuctionator()
 end
 
 -- What the options page and the "can't answer" message say is missing.
 function ns.MissingPriceAddon()
+	if ns.db.provider == "wowfah" then return "WoWFAH needs a current Sync price list for this auction house" end
 	if ns.db.provider == "tsm" then return "TSM is not loaded" end
 	if ns.db.provider == "auctionator" then return "Auctionator is not loaded" end
-	return "neither TSM nor Auctionator is loaded"
+	return "no usable TSM, Auctionator or WoWFAH data"
 end
 
 local function positive(ok, value)
@@ -175,11 +184,19 @@ end
 -- One item's auction price, where it came from, the age note, and whether it
 -- came from TSM, or nil. `addon` as in useTSM.
 local function auctionPrice(link, kind, addon)
+	local provider = addon or ns.db.provider
+	if (provider == "auto" or provider == "wowfah") and PriceCheckReplyWoWFAH then
+		local value, label, age = PriceCheckReplyWoWFAH.price(link, kind)
+		if value then return value, label, age end
+	end
 	if useTSM(addon) then
 		local value, label = tsmPrice(link)
 		if value then return value, label, ns.db.showAge and ns.TSMScanAge() or nil, true end
 	end
-	if useAuctionator(addon) then return auctionatorPrice(link, kind) end
+	if useAuctionator(addon) then
+		local value, label, age = auctionatorPrice(link, kind)
+		if value then return value, label, age end
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -392,7 +409,7 @@ local function lookUp(item, request)
 		info.each, info.value = each, each * item.count
 		if label and (ns.db.showSource or request.addon or request.missing) then info.label = label end
 		if age and ns.db.showAge then info.age = age end
-		info.saleRate, info.perDay = regionStats(item.link)
+		if label ~= "WoWFAH market" then info.saleRate, info.perDay = regionStats(item.link) end
 		-- The second TSM price goes only with a TSM price, so both come from the same addon.
 		local second = fromTSM and secondSource()
 		local secondEach = second and tsmValue(item.link, second)

@@ -46,11 +46,11 @@ end
 ns.TRIGGER = "?pc"
 
 local priceDefaults = {
-	provider = "auto",       -- "auto" | "tsm" | "auctionator"
+	provider = "auto",       -- Price addon selection, including "wowfah"
 	askerPicks = true,       -- "tsm" or "auc" in a request picks the price addon
 	tsmSecond = "none",      -- a second TSM price to say next to the main one, or "none"
 	showSource = true,       -- say where each price comes from
-	showAge = true,          -- say how old an Auctionator price is
+	showAge = true,          -- show price age when available
 	showSaleRate = false,    -- say TSM's region sale rate
 	showSoldPerDay = false,  -- say how many TSM says sell per day in the region
 	vendorPrice = true,      -- mention the vendor price when there's no auction price

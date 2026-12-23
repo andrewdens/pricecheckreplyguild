@@ -5,7 +5,7 @@ A World of Warcraft add-on that adds a movable guild-reply button to [PriceCheck
 ## Installation
 
 1. Install **PriceCheck Reply** and keep it enabled.
-2. Install **TradeSkillMaster** or **Auctionator** for price data.
+2. Install **TradeSkillMaster**, **Auctionator**, or **WoWFAH Ledger** with Sync for price data.
 3. Download this repository and extract it as `densfix - PriceCheck Reply Guild`.
 4. Place the folder in `Interface/AddOns/densfix - PriceCheck Reply Guild` and enable **densfix - PriceCheck Reply Guild** in WoW.
 
@@ -36,6 +36,12 @@ When a guild request is detected, the **Reply** button appears.
 - Shift-right-drag to resize it.
 
 Multiple requests are queued, for example **Reply (3)**. The `×` beside the button dismisses the current request.
+
+## WoWFAH prices
+
+With the modified PriceCheck Reply installed, sync your WoWFAH Ledger prices and choose **WoWFAH only** under **Price addon** in PriceCheck Reply. Both addons use the market price per item. Snapshots older than 36 hours or for a known different auction house are ignored. Battle pets are unsupported.
+
+With **Askers can pick the price addon** enabled, use `?pc wowfah [Copper Ore]` to request WoWFAH for one lookup. Select **Automatic** to try WoWFAH first, then TSM and Auctionator for each item. The main addon also tries Craftonomics last.
 
 ## Guild Settings
 

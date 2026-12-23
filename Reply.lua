@@ -148,7 +148,7 @@ function ns.ShowTestReply(showQueue)
 		ns.Print("Finish or dismiss the queued guild replies before testing.")
 		return
 	end
-	local age = ns.db.showAge and ns.TSMScanAge()
+	local age = ns.db.provider ~= "wowfah" and ns.db.showAge and ns.TSMScanAge()
 	local line = "Test price reply: Copper Ore, 25 silver."
 	if age then line = line .. " (" .. age .. ")" end
 	showGuildReply({ line }, true, showQueue and "Sample requester 1" or nil)
@@ -182,7 +182,7 @@ function ns.PreviewRequest(text)
 	ns.WhenLoaded(text, function()
 		local lines = ns.BuildReply(text) or {}
 		for _, line in ipairs(lines) do ns.Print(line) end
-		if ns.db.provider == "auctionator" or not TSM_API then return end
+		if ns.db.provider == "wowfah" or ns.db.provider == "auctionator" or not TSM_API then return end
 		if not ns.db.showAge then
 			ns.Print("TSM age is disabled. Enable 'Say how old prices are' in PriceCheck Reply.")
 		elseif not ns.TSMScanAge() then
