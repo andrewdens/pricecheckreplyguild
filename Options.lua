@@ -68,14 +68,16 @@ function ns.CreateOptions()
 	end
 	button("Guild reply sound", "Preview", "Hear the selected alert on the Master channel.",
 		ns.PreviewReplySound)
+	button("Guild requests", "Check status", "Show guild message counts and the last request status in your chat.",
+		ns.GuildStatus)
 	button("Sample guild reply", "Show reply", "Show a sample Reply button. Clicking it prints only to your chat.",
 		function() ns.ShowTestReply() end)
 	button("Sample guild queue", "Show queue", "Show three sample requests.",
 		function() ns.ShowTestReply(true) end)
 	button("Clear sample replies", "Hide samples", "Remove sample requests without affecting real replies.",
 		function() ns.HideTestReply() end)
-	button("Test a price in Say", "Enable once", "Your next Say request is visible to nearby players. Only you see the test result.",
-		function() ns.ArmSayTest() end)
+	button("Private price test", "Test privately", "Close settings and Shift-click an item within 60 seconds. Only you see the result.",
+		ns.ArmPrivateTest)
 	if CreateSettingsListSectionHeaderInitializer then
 		layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("WoWFAH Sync"))
 	end

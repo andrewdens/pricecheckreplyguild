@@ -20,9 +20,22 @@ local function hasTrigger(text)
 end
 
 local warnedNoAddon = false
+local lastRequest = "No price request detected since login or reload."
+local guildMessages, restricted = 0, 0
 
 local replyQueue = {}
 local guildReplyButton
+
+function ns.GuildStatus()
+	local status = lastRequest
+	if not ns.CanReply() then
+		status = IsInGuild() and "Answer price requests is disabled." or "You are not in a guild."
+	elseif #replyQueue > 0 then
+		status = string.format("%d queued. Reply button %s.", #replyQueue,
+			guildReplyButton:IsVisible() and "visible" or "hidden")
+	end
+	ns.Print(string.format("Guild messages: %d, restricted: %d. %s", guildMessages, restricted, status))
+end
 
 local function showReplyPreview(button)
 	local draft = replyQueue[1]
@@ -86,6 +99,7 @@ end
 local function showGuildReply(lines, isTest, sender)
 	if not guildReplyButton then
 		guildReplyButton = CreateFrame("Button", nil, UIParent, "UIPanelButtonTemplate")
+		guildReplyButton:SetFrameStrata("DIALOG")
 		local size = ns.settings.size
 		local width = type(size) == "table" and tonumber(size.width) or 64
 		local height = type(size) == "table" and tonumber(size.height) or 26
@@ -168,78 +182,85 @@ function ns.HideTestReply()
 end
 
 
-local sayTestArmed = false
+local privateTestUntil = 0
 
-function ns.PreviewRequest(text)
-	if #ns.ReadItems(text) == 0 then
-		ns.Print("Shift-click an item to insert its link into the test request.")
-		return
-	end
+local function previewPrivate(text)
+	if #ns.ReadItems(text) == 0 then return end
+	privateTestUntil = 0
 	if not ns.CanAnswer(text) then
 		ns.Print(ns.MissingPriceAddon() .. ".")
 		return
 	end
 	ns.WhenLoaded(text, function()
-		local lines = ns.BuildReply(text) or {}
-		for _, line in ipairs(lines) do ns.Print(line) end
-		if ns.db.provider == "wowfah" or ns.db.provider == "auctionator" or not TSM_API then return end
-		if not ns.db.showAge then
-			ns.Print("TSM age is disabled. Enable 'Say how old prices are' in PriceCheck Reply.")
-		elseif not ns.TSMScanAge() then
-			local imported = PriceCheckReplyGuild_TSMRealmUpdates
-			if type(imported) ~= "table" then
-				ns.Print("TSM age is unavailable. Check that PriceCheck Reply Guild - TSM Realm Data is enabled in WoW's AddOns list.")
-			else
-				ns.Print("TSM age is unavailable for " .. ns.TSMCurrentRealm() .. ". Refresh TSM Desktop App data and rerun the timestamp importer.")
-			end
-		end
+		for _, line in ipairs(ns.BuildReply(text) or {}) do ns.Print(line) end
 	end)
 end
 
-function ns.ArmSayTest()
-	sayTestArmed = true
-	ns.Print("In Say, send ?pc followed by an item link. The result will appear only in your chat window.")
+local function onItemClick(link)
+	if GetTime() >= privateTestUntil or not IsShiftKeyDown() then return end
+	if ns.Readable(link) and type(link) == "string" then previewPrivate(link) end
 end
 
-local function onChat(_, event, text, sender, _, _, _, flags, _, _, _, _, _, guid)
-	local isSay = event == "CHAT_MSG_SAY"
-	if isSay then
-		if not sayTestArmed then return end
-	elseif not ns.CanReply() then
+function ns.ArmPrivateTest()
+	privateTestUntil = GetTime() + 60
+	ns.Print("Private test ready for 60 seconds. Close settings and Shift-click an item.")
+end
+
+local function onChat(_, event, text, sender, _, _, _, flags)
+	if event ~= "CHAT_MSG_GUILD" then return end
+	guildMessages = guildMessages + 1
+	if not ns.CanReply() then return end
+	if not ns.Readable(text) or not ns.Readable(flags) then
+		restricted = restricted + 1
 		return
 	end
-	if not (ns.Readable(text) and ns.Readable(sender) and ns.Readable(guid) and ns.Readable(flags)) then return end
-	if type(text) ~= "string" or type(sender) ~= "string" or flags == "GM" or flags == "DEV" then return end
-	local shortName = Ambiguate and Ambiguate(sender, "none") or sender
-	local ownMessage = (guid and guid == UnitGUID("player")) or shortName == UnitName("player")
+	if type(text) ~= "string" or flags == "GM" or flags == "DEV" then return end
+	-- Some links arrive without the color wrapper expected by ReadItems.
+	if text:find("?", 1, true) and text:find("|Hitem:", 1, true) then
+		text = text:gsub("()(|Hitem:%d+[^|]*|h.-|h)()", function(start, link, after)
+			if text:sub(1, start - 1):find("|c[^|]*$") then return link end
+			local reset = text:sub(after, after + 1) == "|r" and "" or "|r"
+			return "|cffffffff" .. link .. reset
+		end)
+	end
+	if text:match("^%s*%?") and not text:find("|H", 1, true) then
+		lastRequest = "A message starting with ? had no item link. Shift-click an item to link it."
+	end
 	if not hasTrigger(text) then return end
-	if isSay then
-		if not ownMessage then return end
-		sayTestArmed = false
-		ns.PreviewRequest(text)
+	if #ns.ReadItems(text) == 0 then
+		lastRequest = "Request had no recognized item or battle pet link."
 		return
+	end
+	local shortName
+	if ns.Readable(sender) and type(sender) == "string" then
+		shortName = Ambiguate and Ambiguate(sender, "none") or sender
 	end
 	if not ns.CanAnswer(text) then
+		lastRequest = ns.MissingPriceAddon() .. "."
 		if not warnedNoAddon then
 			warnedNoAddon = true
-			ns.Print(shortName .. " asked for a price, but " .. ns.MissingPriceAddon() .. ".")
+			ns.Print((shortName or "A guildmate") .. " asked for a price, but " .. lastRequest)
 		end
 		return
 	end
+	lastRequest = "Waiting for item details."
 	ns.WhenLoaded(text, function()
-		if not ns.CanReply() then return end
-		local lines = ns.BuildReply(text)
-		if not lines then
-			if ownMessage then ns.Print("Self-test needs a real item link. Shift-click an item to insert it.") end
+		if not ns.CanReply() then
+			lastRequest = "Guild replies became unavailable while loading the item."
 			return
 		end
+		lastRequest = "Looking up prices."
+		local lines = ns.BuildReply(text)
+		if not lines then lastRequest = "No reply was generated." return end
+		lastRequest = "Opening the Reply button."
 		showGuildReply(lines, false, shortName)
+		lastRequest = "Last request reached the Reply button."
 	end)
 end
 
 function ns.StartListening()
 	local frame = CreateFrame("Frame")
 	frame:RegisterEvent("CHAT_MSG_GUILD")
-	frame:RegisterEvent("CHAT_MSG_SAY")
 	frame:SetScript("OnEvent", onChat)
+	if HandleModifiedItemClick then hooksecurefunc("HandleModifiedItemClick", onItemClick) end
 end

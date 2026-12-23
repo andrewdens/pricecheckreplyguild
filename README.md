@@ -43,6 +43,8 @@ With the modified PriceCheck Reply installed, sync your WoWFAH Ledger prices and
 
 With **Askers can pick the price addon** enabled, use `?pc wowfah [Copper Ore]` to request WoWFAH for one lookup. Select **Automatic** to try WoWFAH first, then TSM and Auctionator for each item. The main addon also tries Craftonomics last.
 
+Choose **Lowest auction right now** under **Also say** to include the lowest listing from the same WoWFAH snapshot. **Say how many sell per day** adds estimated sales for your auction house. The optional region sale rate still requires TSM.
+
 ### Checking synced prices with the Guild companion
 
 Keep WoWFAH Sync running. Ledger loads the downloaded price file at login or when the UI reloads. In **Settings → AddOns → PriceCheck Reply → WoWFAH Sync**, click **Check status** to print the loaded price age and auction house in chat. **Reload UI** reloads the entire interface and reads the latest file already on disk. It does not request a download.
@@ -53,7 +55,8 @@ Open **Settings → AddOns → PriceCheck Reply** and scroll to **Guild replies*
 
 - Choose **Whisper** (the default), **Map ping**, **Ready check**, **Raid warning**, or **Off**. Click **Preview** to hear the selected sound on the Master channel.
 - Click **Show reply** for one sample request or **Show queue** for three. Sample replies appear only in your chat. Click **Hide samples** to clear them.
-- To test a real item, click **Enable once** under **Test a price in Say**, then send `/say ?pc [item link]`. Nearby players can see your request. Only you see the price reply.
+- Whisper yourself `?pc [item link]` at any time for a local price check with PriceCheck Reply enabled.
+- To check an item without sending a message, click **Test privately**, close settings and Shift-click an item in your bags within 60 seconds.
 
 ## License
 

@@ -186,8 +186,8 @@ end
 local function auctionPrice(link, kind, addon)
 	local provider = addon or ns.db.provider
 	if (provider == "auto" or provider == "wowfah") and PriceCheckReplyWoWFAH then
-		local value, label, age = PriceCheckReplyWoWFAH.price(link, kind)
-		if value then return value, label, age end
+		local value, label, age, row = PriceCheckReplyWoWFAH.price(link, kind)
+		if value then return value, label, age, false, row end
 	end
 	if useTSM(addon) then
 		local value, label = tsmPrice(link)
@@ -362,12 +362,13 @@ local function tsmNumber(source, itemString)
 	return value and value / 1000
 end
 
-local function regionStats(link)
-	if not (ns.db.showSaleRate or ns.db.showSoldPerDay) or not tsmLoaded() then return end
+local function regionStats(link, rateOnly)
+	local daily = ns.db.showSoldPerDay and not rateOnly
+	if not (ns.db.showSaleRate or daily) or not tsmLoaded() then return end
 	local ok, itemString = pcall(TSM_API.ToItemString, link)
 	if not ok or not itemString then return end
 	return ns.db.showSaleRate and tsmNumber("dbregionsalerate", itemString) or nil,
-		ns.db.showSoldPerDay and tsmNumber("dbregionsoldperday", itemString) or nil
+		daily and tsmNumber("dbregionsoldperday", itemString) or nil
 end
 
 -- "94%", or "0.4%" under one percent.
@@ -389,6 +390,9 @@ local function regionNotes(info, notes, short)
 	if info.saleRate then
 		notes[#notes + 1] = (short and "sells " or "region sale rate ") .. percentText(info.saleRate)
 	end
+	if info.houseDaily then
+		notes[#notes + 1] = (short and "AH " or "auction house sells ") .. perDayText(info.houseDaily, short) .. "/day"
+	end
 	if info.perDay then
 		notes[#notes + 1] = "on average server sells " .. perDayText(info.perDay, short) .. " per day"
 	end
@@ -404,15 +408,26 @@ local function lookUp(item, request)
 	info.vendorText = vendor and (", sells to a vendor for " .. ns.Coins(vendor * item.count)) or ""
 	info.bound = details and CANT_AUCTION[details.bindType]
 	if info.bound then return info end
-	local each, label, age, fromTSM = auctionPrice(item.link, item.kind, request.addon)
+	local each, label, age, fromTSM, wowfahRow = auctionPrice(item.link, item.kind, request.addon)
 	if each then
 		info.each, info.value = each, each * item.count
 		if label and (ns.db.showSource or request.addon or request.missing) then info.label = label end
 		if age and ns.db.showAge then info.age = age end
-		if label ~= "WoWFAH market" then info.saleRate, info.perDay = regionStats(item.link) end
-		-- The second TSM price goes only with a TSM price, so both come from the same addon.
-		local second = fromTSM and secondSource()
-		local secondEach = second and tsmValue(item.link, second)
+		local second, secondEach
+		if wowfahRow ~= nil then
+			-- WoWFAH reports local volume, but only TSM supplies a regional sale rate.
+			info.saleRate = regionStats(item.link, true)
+			if wowfahRow then
+				if ns.db.showSoldPerDay then info.houseDaily = positive(true, wowfahRow[3]) end
+				if ns.db.tsmSecond == "dbminbuyout" then
+					second, secondEach = "dbminbuyout", positive(true, wowfahRow[2])
+				end
+			end
+		else
+			info.saleRate, info.perDay = regionStats(item.link)
+			second = fromTSM and secondSource()
+			secondEach = second and tsmValue(item.link, second)
+		end
 		if secondEach then
 			info.second, info.secondEach, info.secondValue = second, secondEach, secondEach * item.count
 		end
