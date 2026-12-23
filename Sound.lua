@@ -18,6 +18,9 @@ local function selectedSound()
 	return findSound(ns.settings.replySound) or choices[1]
 end
 
+ns.soundChoices = choices
+ns.SelectedSound = selectedSound
+
 local function playSound(choice, preview)
 	if not choice.id then
 		if preview then ns.Print("Reply sound is off.") end
@@ -41,27 +44,6 @@ function ns.PlayReplySound()
 	playSound(selectedSound())
 end
 
-function ns.SoundCommand(command)
-	local previewKey = command:match("^preview%s+(.+)$")
-	if command == "preview" then
-		playSound(selectedSound(), true)
-		return
-	end
-
-	local choice = findSound(previewKey or command)
-	if choice then
-		if not previewKey then
-			ns.settings.replySound = choice.key
-			ns.Print("Reply sound set to " .. choice.label .. ".")
-		end
-		playSound(choice, true)
-		return
-	end
-
-	if command ~= "" then ns.Print("Unknown reply sound.") end
-	ns.Print("Current reply sound — " .. selectedSound().label)
-	for _, option in ipairs(choices) do
-		ns.Print("/pcrguild sound " .. option.key .. " — " .. option.label)
-	end
-	ns.Print("Use /pcrguild sound preview to hear the current sound, or add a sound name to try it without changing your selection.")
+function ns.PreviewReplySound()
+	playSound(selectedSound(), true)
 end

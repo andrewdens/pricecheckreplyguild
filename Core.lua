@@ -84,4 +84,5 @@ events:SetScript("OnEvent", function(self, _, name)
 	ns.settings.mode = nil
 	ns.settings.migrationPending = nil
 	ns.StartListening()
+	ns.CreateOptions()
 end)

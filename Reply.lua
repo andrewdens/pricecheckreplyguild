@@ -243,8 +243,3 @@ function ns.StartListening()
 	frame:RegisterEvent("CHAT_MSG_SAY")
 	frame:SetScript("OnEvent", onChat)
 end
-
-function ns.SelfTest()
-	ns.Print("Use /pcrguild test [item link] for a private price preview, or /pcrguild test say to test from Say.")
-	ns.Print("Use /pcrguild sound to see and change the reply alert.")
-end

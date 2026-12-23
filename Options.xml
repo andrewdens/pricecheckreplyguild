@@ -1,0 +1,4 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+	<!-- Keep addon callbacks out of the row pool used by Blizzard's own buttons. -->
+	<Frame name="PriceCheckReplyGuildButtonTemplate" inherits="SettingButtonControlTemplate" virtual="true"/>
+</Ui>

@@ -1,5 +1,5 @@
 ## Interface: 120100, 120105, 50504, 20505, 20506, 16001, 11509
-## Title: PriceCheck Reply - Guild
+## Title: densfix - PriceCheck Reply Guild
 ## Notes: Adds a movable guild price reply button.
 ## Version: 1.0.0
 ## Dependencies: PriceCheckReply
@@ -11,4 +11,5 @@ Core.lua
 Prices.lua
 Sound.lua
 Reply.lua
-Commands.lua
+Options.xml
+Options.lua
