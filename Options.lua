@@ -37,6 +37,15 @@ local function soundOptions()
 	return options:GetData()
 end
 
+local function providerOptions()
+	local options = Settings.CreateControlTextContainer()
+	options:Add("auto", "Automatic (WoWFAH first)")
+	options:Add("wowfah", "WoWFAH only")
+	options:Add("tsm", "TradeSkillMaster only")
+	options:Add("auctionator", "Auctionator only")
+	return options:GetData()
+end
+
 function ns.CreateOptions()
 	-- The parent keeps its category private. Find it through its master checkbox.
 	local enabled = Settings.GetSetting("PRICECHECKREPLY_ENABLED")
@@ -45,9 +54,35 @@ function ns.CreateOptions()
 	local layout = SettingsPanel:GetLayout(category)
 	if not layout or not layout.AddInitializer then return end
 
-	if CreateSettingsListSectionHeaderInitializer then
-		layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Guild replies"))
+	local function header(title)
+		if CreateSettingsListSectionHeaderInitializer then
+			layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(title))
+		end
 	end
+	local function checkbox(key, name, default, tooltip)
+		local setting = Settings.RegisterAddOnSetting(category, "PRICECHECKREPLYGUILD_" .. key:upper(),
+			key, ns.settings, "boolean", name, default)
+		layout:AddInitializer(Settings.CreateControlInitializer("PriceCheckReplySettingsCheckboxTemplate",
+			setting, nil, tooltip))
+	end
+
+	header("Densfix - guild and personal prices")
+	local provider = Settings.RegisterAddOnSetting(category, "PRICECHECKREPLYGUILD_PROVIDER",
+		"provider", ns.settings, "string", "Guild and personal price addon", "auto")
+	layout:AddInitializer(Settings.CreateControlInitializer("PriceCheckReplySettingsDropdownTemplate",
+		provider, providerOptions, "Automatic tries WoWFAH, TSM, then Auctionator. The Price addon setting above controls other players' non-guild requests."))
+	checkbox("wowfahLowest", "Show WoWFAH lowest listing", true,
+		"Include the lowest listing alongside the market price when available.")
+	checkbox("wowfahDaily", "Show WoWFAH daily sales", true,
+		"Include estimated sales per day for your auction house.")
+	checkbox("wowfahAge", "Show WoWFAH price age", true,
+		"Include the age of the loaded WoWFAH Sync snapshot.")
+	checkbox("testOwnChat", "Test my requests in any chat", true,
+		"Show prices privately for your own ? and ?pc requests in self-whispers and shared chats, even with automatic replies off. Others can see requests you send in shared chats.")
+	checkbox("promptOwn", "Show Reply for my guild requests", true,
+		"Offer the manual Reply button for your own guild requests when guild replies are enabled. This is separate from private testing.")
+
+	header("Guild replies")
 	ns.settings.replySound = ns.SelectedSound().key
 	ns.soundSetting = Settings.RegisterAddOnSetting(category, "PRICECHECKREPLYGUILD_SOUND",
 		"replySound", ns.settings, "string", "Guild reply sound", ns.soundChoices[1].key)
@@ -73,13 +108,7 @@ function ns.CreateOptions()
 		function() ns.HideTestReply() end)
 	button("Private price test", "Test privately", "Close settings and Shift-click an item within 60 seconds. Only you see the result.",
 		ns.ArmPrivateTest)
-	if CreateSettingsListSectionHeaderInitializer then
-		layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("WoWFAH Sync"))
-	end
-	local only = Settings.RegisterAddOnSetting(category, "PRICECHECKREPLYGUILD_WOWFAH_ONLY",
-		"wowfahOnly", ns.settings, "boolean", "WoWFAH only for guild and personal lookups", false)
-	layout:AddInitializer(Settings.CreateControlInitializer("PriceCheckReplySettingsCheckboxTemplate",
-		only, nil, "When unchecked, Automatic tries WoWFAH before TSM and Auctionator. Other players' non-guild requests use PriceCheck Reply's own sources."))
+	header("WoWFAH Sync")
 	button("Loaded market prices", "Check status", "Print the loaded auction house, price age and availability in chat.",
 		showSnapshot)
 	button("Load downloaded prices", "Reload UI", "Immediately reload the entire UI to read the latest file from WoWFAH Sync. This does not start a download.",

@@ -59,7 +59,7 @@ local priceDefaults = {
 -- The main addon's price preferences can change while both addons are loaded.
 ns.db = setmetatable({}, {
 	__index = function(_, key)
-		if key == "provider" and ns.settings and ns.settings.wowfahOnly then return "wowfah" end
+		if key == "provider" and ns.settings then return ns.settings.provider or "auto" end
 		local value = PriceCheckReplyDB and PriceCheckReplyDB[key]
 		if value ~= nil then return value end
 		return priceDefaults[key]
@@ -78,10 +78,27 @@ events:SetScript("OnEvent", function(self, _, name)
 	PriceCheckReplyGuildDB = PriceCheckReplyGuildDB or {}
 	ns.settings = PriceCheckReplyGuildDB
 	local main = PriceCheckReplyDB
+	local saved = ns.settings
+	if not saved.provider then
+		local provider = main and main.provider
+		if saved.wowfahOnly or provider == "wowfah" then
+			saved.provider = "wowfah"
+		elseif provider == "tsm" or provider == "auctionator" then
+			saved.provider = provider
+		else
+			saved.provider = "auto"
+		end
+	end
+	saved.wowfahOnly = nil
+	if saved.wowfahLowest == nil then saved.wowfahLowest = ns.db.tsmSecond == "dbminbuyout" end
+	if saved.wowfahDaily == nil then saved.wowfahDaily = ns.db.showSoldPerDay end
+	if saved.wowfahAge == nil then saved.wowfahAge = ns.db.showAge end
+	if saved.promptOwn == nil then saved.promptOwn = true end
+	if saved.testOwnChat == nil then saved.testOwnChat = saved.alwaysSelfWhisper ~= false end
+	saved.alwaysSelfWhisper = nil
 	if main then
 		-- Move the old custom provider out of the stock addon's dropdown.
 		if main.provider == "wowfah" then
-			if ns.settings.wowfahOnly == nil then ns.settings.wowfahOnly = true end
 			main.provider = "auto"
 		end
 		if ns.settings.position == nil then ns.settings.position = main.guildReplyPosition end

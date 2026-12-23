@@ -184,9 +184,9 @@ end
 
 local privateTestUntil = 0
 
-local function previewPrivate(text)
+local function previewPrivate(text, fromClick)
 	if #ns.ReadItems(text) == 0 then return end
-	privateTestUntil = 0
+	if fromClick then privateTestUntil = 0 end
 	if not ns.CanAnswer(text) then
 		ns.Print(ns.MissingPriceAddon() .. ".")
 		return
@@ -198,7 +198,7 @@ end
 
 local function onItemClick(link)
 	if GetTime() >= privateTestUntil or not IsShiftKeyDown() then return end
-	if ns.Readable(link) and type(link) == "string" then previewPrivate(link) end
+	if ns.Readable(link) and type(link) == "string" then previewPrivate(link, true) end
 end
 
 function ns.ArmPrivateTest()
@@ -223,11 +223,13 @@ local function onChat(_, event, text, sender, _, _, _, flags, _, _, _, _, _, gui
 		return
 	end
 	if type(text) ~= "string" or flags == "GM" or flags == "DEV" then return end
+	if not text:find("?", 1, true) then return end
 	local own = isPlayer(sender, guid)
-	local queue = guild and ns.CanReply()
-	if not own and not queue then return end
+	local test = ns.settings.testOwnChat
+	local queue = guild and ns.CanReply() and (not own or ns.settings.promptOwn)
+	if not queue and not (own and test) then return end
 	-- Some links arrive without the color wrapper expected by ReadItems.
-	if text:find("?", 1, true) and text:find("|Hitem:", 1, true) then
+	if text:find("|Hitem:", 1, true) then
 		text = text:gsub("()(|Hitem:%d+[^|]*|h.-|h)()", function(start, link, after)
 			if text:sub(1, start - 1):find("|c[^|]*$") then return link end
 			local reset = text:sub(after, after + 1) == "|r" and "" or "|r"
@@ -269,7 +271,7 @@ local function onChat(_, event, text, sender, _, _, _, flags, _, _, _, _, _, gui
 		local lines = ns.BuildReply(text)
 		if not lines then lastRequest = "No reply was generated." return end
 		lastRequest = "Opening the Reply button."
-		if own then
+		if own and test then
 			for _, line in ipairs(lines) do ns.Print(line) end
 		end
 		showGuildReply(lines, false, shortName)
@@ -281,6 +283,7 @@ function ns.StartListening()
 	local frame = CreateFrame("Frame")
 	frame:RegisterEvent("CHAT_MSG_GUILD")
 	for _, event in ipairs({
+		"CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_CHANNEL", "CHAT_MSG_EMOTE", "CHAT_MSG_RAID_WARNING",
 		"CHAT_MSG_WHISPER", "CHAT_MSG_OFFICER", "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER",
 		"CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER", "CHAT_MSG_INSTANCE_CHAT", "CHAT_MSG_INSTANCE_CHAT_LEADER",
 	}) do

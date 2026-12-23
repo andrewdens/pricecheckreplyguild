@@ -409,14 +409,15 @@ local function lookUp(item, request)
 		if request.net then each = floor(each * (1 - AH_CUT) + 0.5) end
 		info.each, info.value = each, each * item.count
 		if label and (ns.db.showSource or request.addon or request.missing) then info.label = label end
-		if age and ns.db.showAge then info.age = age end
+		if age and ((wowfahRow ~= nil and ns.settings.wowfahAge)
+			or (wowfahRow == nil and ns.db.showAge)) then info.age = age end
 		local second, secondEach
 		if wowfahRow ~= nil then
 			-- WoWFAH reports local volume, but only TSM supplies a regional sale rate.
 			info.saleRate = regionStats(item.link, true)
 			if wowfahRow then
-				if ns.db.showSoldPerDay then info.houseDaily = positive(true, wowfahRow[3]) end
-				if ns.db.tsmSecond == "dbminbuyout" then
+				if ns.settings.wowfahDaily then info.houseDaily = positive(true, wowfahRow[3]) end
+				if ns.settings.wowfahLowest then
 					second, secondEach = "dbminbuyout", positive(true, wowfahRow[2])
 				end
 			end
