@@ -5,6 +5,7 @@ local ADDON_NAME, ns = ...
 local floor, format = math.floor, string.format
 
 local PRICED_LINKS = { item = true, battlepet = true }
+local AH_CUT = 0.05
 local MAX_ITEMS = 6      -- items answered in one request
 local MAX_MESSAGES = 3   -- chat lines sent for one request
 local MAX_BYTES = 255    -- the game's limit for one chat line, link codes included
@@ -37,11 +38,6 @@ local function auctionatorAPI()
 	return Auctionator and Auctionator.API and Auctionator.API.v1
 end
 
--- `addon` is the price addon a request asked for ("tsm" | "auctionator"), or nil for the setting.
-local function wowfahLoaded()
-	return PriceCheckReplyWoWFAH and PriceCheckReplyWoWFAH.available() or false
-end
-
 local function useTSM(addon)
 	local provider = addon or ns.db.provider
 	return (provider == "auto" or provider == "tsm") and tsmLoaded()
@@ -52,7 +48,7 @@ local function useAuctionator(addon)
 	return (provider == "auto" or provider == "auctionator") and auctionatorAPI() ~= nil
 end
 
-local LOADED = { wowfah = wowfahLoaded, tsm = tsmLoaded, auctionator = function() return auctionatorAPI() ~= nil end }
+local LOADED = { wowfah = ns.WoWFAHAvailable, tsm = tsmLoaded, auctionator = function() return auctionatorAPI() ~= nil end }
 local ADDON_NAMES = { wowfah = "WoWFAH", tsm = "TSM", auctionator = "Auctionator" }
 
 -- Words an asker can add to a request to pick the price addon.
@@ -69,8 +65,8 @@ end
 
 -- Whether the chosen price addon is loaded, so there's something to answer with.
 function ns.HasPriceAddon()
-	if ns.db.provider == "wowfah" then return wowfahLoaded() end
-	if ns.db.provider == "auto" and wowfahLoaded() then return true end
+	if ns.db.provider == "wowfah" then return ns.WoWFAHAvailable() end
+	if ns.db.provider == "auto" and ns.WoWFAHAvailable() then return true end
 	return useTSM() or useAuctionator()
 end
 
@@ -185,8 +181,8 @@ end
 -- came from TSM, or nil. `addon` as in useTSM.
 local function auctionPrice(link, kind, addon)
 	local provider = addon or ns.db.provider
-	if (provider == "auto" or provider == "wowfah") and PriceCheckReplyWoWFAH then
-		local value, label, age, row = PriceCheckReplyWoWFAH.price(link, kind)
+	if provider == "auto" or provider == "wowfah" then
+		local value, label, age, row = ns.WoWFAHPrice(link, kind)
 		if value then return value, label, age, false, row end
 	end
 	if useTSM(addon) then
@@ -410,6 +406,7 @@ local function lookUp(item, request)
 	if info.bound then return info end
 	local each, label, age, fromTSM, wowfahRow = auctionPrice(item.link, item.kind, request.addon)
 	if each then
+		if request.net then each = floor(each * (1 - AH_CUT) + 0.5) end
 		info.each, info.value = each, each * item.count
 		if label and (ns.db.showSource or request.addon or request.missing) then info.label = label end
 		if age and ns.db.showAge then info.age = age end
@@ -429,6 +426,7 @@ local function lookUp(item, request)
 			secondEach = second and tsmValue(item.link, second)
 		end
 		if secondEach then
+			if request.net then secondEach = floor(secondEach * (1 - AH_CUT) + 0.5) end
 			info.second, info.secondEach, info.secondValue = second, secondEach, secondEach * item.count
 		end
 	end
@@ -474,6 +472,7 @@ local function single(info, shown, request)
 	local what = named(info, shown)
 	if not info.value then return unpriced(info, what, request) end
 	local notes = {}
+	if request.net then notes[#notes + 1] = "after 5% cut" end
 	if info.item.count > 1 then notes[#notes + 1] = ns.Coins(info.each) .. " each" end
 	if info.label then notes[#notes + 1] = info.label end
 	secondNote(info, notes, false)
@@ -525,6 +524,7 @@ local function totalLine(infos, request, shared)
 	local text = "Total: " .. ns.Coins(sum)
 		.. (priced < #infos and format(" for %d of %d items", priced, #infos) or format(" for %d items", #infos))
 	local notes = {}
+	if request.net then notes[#notes + 1] = "after 5% cut" end
 	if shared.label then notes[#notes + 1] = shared.label end
 	if second then
 		notes[#notes + 1] = SECOND_NAMES[second] .. " " .. ns.Coins(secondSum)
@@ -549,7 +549,7 @@ end
 function ns.BuildReply(text)
 	local items = ns.ReadItems(text)
 	if #items == 0 then return end
-	local request = { addon = askedAddon(text) }
+	local request = { addon = askedAddon(text), net = ns.HasWord(ns.Words(text), "net") }
 	if request.addon and not LOADED[request.addon]() then
 		request.missing, request.addon = request.addon, nil
 	end

@@ -39,9 +39,9 @@ Multiple requests are queued, for example **Reply (3)**. The `×` beside the but
 
 ## WoWFAH prices
 
-With the modified PriceCheck Reply installed, sync your WoWFAH Ledger prices and choose **WoWFAH only** under **Price addon** in PriceCheck Reply. Both addons use the market price per item. Snapshots older than 36 hours or for a known different auction house are ignored. Battle pets are unsupported.
+Keep the original PriceCheck Reply installed and enabled. The densfix companion handles guild requests and your own lookups. Other players' non-guild requests use the original addon's price sources and permissions.
 
-With **Askers can pick the price addon** enabled, use `?pc wowfah [Copper Ore]` to request WoWFAH for one lookup. Select **Automatic** to try WoWFAH first, then TSM and Auctionator for each item. The main addon also tries Craftonomics last.
+Select **Automatic** under **Price addon** to try WoWFAH first, then TSM and Auctionator. To use just WoWFAH, check **WoWFAH only for guild and personal lookups** under **WoWFAH Sync**. With **Askers can pick the price addon** enabled, use `?pc wowfah [Copper Ore]` for one lookup. The companion skips snapshots older than 36 hours or for a known different auction house. WoWFAH does not price battle pets.
 
 Choose **Lowest auction right now** under **Also say** to include the lowest listing from the same WoWFAH snapshot. **Say how many sell per day** adds estimated sales for your auction house. The optional region sale rate still requires TSM.
 
@@ -55,7 +55,7 @@ Open **Settings → AddOns → PriceCheck Reply** and scroll to **Guild replies*
 
 - Choose **Whisper** (the default), **Map ping**, **Ready check**, **Raid warning**, or **Off**. Click **Preview** to hear the selected sound on the Master channel.
 - Click **Show reply** for one sample request or **Show queue** for three. Sample replies appear only in your chat. Click **Hide samples** to clear them.
-- Whisper yourself `?pc [item link]` at any time for a local price check with PriceCheck Reply enabled.
+- Whisper yourself `?pc [item link]` or `?[item link]` for a private lookup. Your own requests in guild, officer, party, raid and instance chats also print locally, even with **Answer price requests** switched off. When guild replies are enabled, your own guild requests also queue a manual Reply button.
 - To check an item without sending a message, click **Test privately**, close settings and Shift-click an item in your bags within 60 seconds.
 
 ## License

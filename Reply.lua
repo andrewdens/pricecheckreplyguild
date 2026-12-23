@@ -206,15 +206,26 @@ function ns.ArmPrivateTest()
 	ns.Print("Private test ready for 60 seconds. Close settings and Shift-click an item.")
 end
 
-local function onChat(_, event, text, sender, _, _, _, flags)
-	if event ~= "CHAT_MSG_GUILD" then return end
-	guildMessages = guildMessages + 1
-	if not ns.CanReply() then return end
+local function isPlayer(sender, guid)
+	if not ns.Readable(guid) then return false end
+	if guid and guid ~= "" then return guid == UnitGUID("player") end
+	if not ns.Readable(sender) or type(sender) ~= "string" then return false end
+	local name, surname = UnitName("player")
+	if surname and surname ~= "" then name = name .. " " .. surname end
+	return sender == name or (Ambiguate and Ambiguate(sender, "none") == name)
+end
+
+local function onChat(_, event, text, sender, _, _, _, flags, _, _, _, _, _, guid)
+	local guild = event == "CHAT_MSG_GUILD"
+	if guild then guildMessages = guildMessages + 1 end
 	if not ns.Readable(text) or not ns.Readable(flags) then
-		restricted = restricted + 1
+		if guild then restricted = restricted + 1 end
 		return
 	end
 	if type(text) ~= "string" or flags == "GM" or flags == "DEV" then return end
+	local own = isPlayer(sender, guid)
+	local queue = guild and ns.CanReply()
+	if not own and not queue then return end
 	-- Some links arrive without the color wrapper expected by ReadItems.
 	if text:find("?", 1, true) and text:find("|Hitem:", 1, true) then
 		text = text:gsub("()(|Hitem:%d+[^|]*|h.-|h)()", function(start, link, after)
@@ -223,10 +234,15 @@ local function onChat(_, event, text, sender, _, _, _, flags)
 			return "|cffffffff" .. link .. reset
 		end)
 	end
-	if text:match("^%s*%?") and not text:find("|H", 1, true) then
+	if guild and text:match("^%s*%?") and not text:find("|H", 1, true) then
 		lastRequest = "A message starting with ? had no item link. Shift-click an item to link it."
 	end
 	if not hasTrigger(text) then return end
+	-- Stock PriceCheckReply ignores self requests. Personal results never send chat.
+	if not queue then
+		previewPrivate(text)
+		return
+	end
 	if #ns.ReadItems(text) == 0 then
 		lastRequest = "Request had no recognized item or battle pet link."
 		return
@@ -237,7 +253,7 @@ local function onChat(_, event, text, sender, _, _, _, flags)
 	end
 	if not ns.CanAnswer(text) then
 		lastRequest = ns.MissingPriceAddon() .. "."
-		if not warnedNoAddon then
+		if own or not warnedNoAddon then
 			warnedNoAddon = true
 			ns.Print((shortName or "A guildmate") .. " asked for a price, but " .. lastRequest)
 		end
@@ -253,6 +269,9 @@ local function onChat(_, event, text, sender, _, _, _, flags)
 		local lines = ns.BuildReply(text)
 		if not lines then lastRequest = "No reply was generated." return end
 		lastRequest = "Opening the Reply button."
+		if own then
+			for _, line in ipairs(lines) do ns.Print(line) end
+		end
 		showGuildReply(lines, false, shortName)
 		lastRequest = "Last request reached the Reply button."
 	end)
@@ -261,6 +280,12 @@ end
 function ns.StartListening()
 	local frame = CreateFrame("Frame")
 	frame:RegisterEvent("CHAT_MSG_GUILD")
+	for _, event in ipairs({
+		"CHAT_MSG_WHISPER", "CHAT_MSG_OFFICER", "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER",
+		"CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER", "CHAT_MSG_INSTANCE_CHAT", "CHAT_MSG_INSTANCE_CHAT_LEADER",
+	}) do
+		pcall(frame.RegisterEvent, frame, event)
+	end
 	frame:SetScript("OnEvent", onChat)
 	if HandleModifiedItemClick then hooksecurefunc("HandleModifiedItemClick", onItemClick) end
 end

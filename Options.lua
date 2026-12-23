@@ -1,11 +1,6 @@
 local _, ns = ...
 
 local function showSnapshot()
-	local helper = PriceCheckReplyWoWFAH
-	if not helper or not helper.available then
-		ns.Print("WoWFAH support is missing from PriceCheck Reply.")
-		return
-	end
 	local data = WowfahPrices
 	if type(data) ~= "table" or type(data.p) ~= "table" or not next(data.p)
 		or type(data.at) ~= "number" then
@@ -18,7 +13,7 @@ local function showSnapshot()
 	local message = "Ready."
 	if age > 36 * 3600 then
 		message = "Snapshot is over 36 hours old."
-	elseif not helper.available() then
+	elseif not ns.WoWFAHAvailable() then
 		message = "Could not match this snapshot to your auction house."
 	end
 	ns.Print(string.format("WoWFAH: %s, loaded prices are %dh %dm old. %s", house,
@@ -81,6 +76,10 @@ function ns.CreateOptions()
 	if CreateSettingsListSectionHeaderInitializer then
 		layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("WoWFAH Sync"))
 	end
+	local only = Settings.RegisterAddOnSetting(category, "PRICECHECKREPLYGUILD_WOWFAH_ONLY",
+		"wowfahOnly", ns.settings, "boolean", "WoWFAH only for guild and personal lookups", false)
+	layout:AddInitializer(Settings.CreateControlInitializer("PriceCheckReplySettingsCheckboxTemplate",
+		only, nil, "When unchecked, Automatic tries WoWFAH before TSM and Auctionator. Other players' non-guild requests use PriceCheck Reply's own sources."))
 	button("Loaded market prices", "Check status", "Print the loaded auction house, price age and availability in chat.",
 		showSnapshot)
 	button("Load downloaded prices", "Reload UI", "Immediately reload the entire UI to read the latest file from WoWFAH Sync. This does not start a download.",

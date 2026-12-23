@@ -59,6 +59,7 @@ local priceDefaults = {
 -- The main addon's price preferences can change while both addons are loaded.
 ns.db = setmetatable({}, {
 	__index = function(_, key)
+		if key == "provider" and ns.settings and ns.settings.wowfahOnly then return "wowfah" end
 		local value = PriceCheckReplyDB and PriceCheckReplyDB[key]
 		if value ~= nil then return value end
 		return priceDefaults[key]
@@ -78,6 +79,11 @@ events:SetScript("OnEvent", function(self, _, name)
 	ns.settings = PriceCheckReplyGuildDB
 	local main = PriceCheckReplyDB
 	if main then
+		-- Move the old custom provider out of the stock addon's dropdown.
+		if main.provider == "wowfah" then
+			if ns.settings.wowfahOnly == nil then ns.settings.wowfahOnly = true end
+			main.provider = "auto"
+		end
 		if ns.settings.position == nil then ns.settings.position = main.guildReplyPosition end
 		main.guildReply = type(main.guildReply) == "string" and "off" or false
 	end
